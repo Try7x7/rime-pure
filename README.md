@@ -1,4 +1,4 @@
-# My Rime 跨平台配置仓库
+# rime-pure 跨平台 Rime 配置仓库
 
 本项目基于 **[雾凇拼音 (rime-ice)](https://github.com/iDvel/rime-ice)** 与 **[白霜拼音 (rime-frost)](https://github.com/gaboolic/rime-frost)** 深度整合定制，专注于 **PC 全平台（Windows / macOS / Linux）极简、高效、安全、开箱即用** 的中文与中英混输体验。
 
@@ -16,7 +16,7 @@
 很多人第一次接触 Rime 会觉得文件很多、很晕，其实只需要记住它分成三层：
 1. **输入法外壳（前端软件）**：Windows 的 **小狼毫 (Weasel)**、macOS 的 **鼠须管 (Squirrel)**、Linux 的 **IBus-Rime / Fcitx5-Rime** —— 只负责画候选框、字体、颜色和横竖排。
 2. **输入法大脑（底层引擎）**：随前端一起安装的 `librime`（C++ 引擎）+ `librime-lua`（插件引擎） —— 负责把键盘按键翻译成汉字。
-3. **本仓库 `my-rime`（配置 + 词库 + 语言模型 + Lua 滤镜）**：就是放进 Rime「用户文件夹」里的**词典、规则书和外挂滤镜**。
+3. **本仓库 `rime-pure`（配置 + 词库 + 语言模型 + Lua 滤镜）**：就是放进 Rime「用户文件夹」里的**词典、规则书和外挂滤镜**。
 
 > ⚠️ **最重要的一条铁律**：Rime 不会直接实时读取你刚改好的 `.yaml` / `.txt` 文本，而是把它们编译成高速二进制缓存（`build/` 目录）。因此，**每次修改完任何配置文件或词库，都必须点击输入法菜单里的「重新部署 (Deploy)」才会生效！**
 
@@ -43,7 +43,7 @@
 为保证日后维护清晰（哪怕隔了一年忘记某个文件干嘛用），仓库所有文件与目录的职责如下：
 
 ```text
-my-rime/
+rime-pure/
 ├── 🌐 全局与方案入口
 │   ├── default.yaml                  # 全局基础配置（方案选单列表、翻页键位、通用标点、快捷键）
 │   ├── default.custom.yaml           # 全局用户补丁（专注全局行为定制，已剥离界面样式）
@@ -304,7 +304,7 @@ patch:
 | :--- | :---: | :---: | :---: | :--- |
 | **原版 `rime-ice`（雾凇）** | ✅ 自带 | ✅ 自带 | ❌ 无 | Windows / macOS 可开箱即用，但内置大量冗余皮肤且无 Linux IBus 配置 |
 | **原版 `rime-frost`（白霜）** | ❌ **缺失** | ❌ **缺失** | ❌ 无 | 仅含词库与方案内核；在 macOS / Windows 上覆盖安装会退回出厂默认界面 |
-| **本仓库 `my-rime`** | ✅ **完备**<br>([`weasel.yaml`](weasel.yaml) + [`weasel.custom.yaml`](weasel.custom.yaml)) | ✅ **完备**<br>([`squirrel.yaml`](squirrel.yaml) + [`squirrel.custom.yaml`](squirrel.custom.yaml)) | ✅ **完备**<br>([`ibus_rime.yaml`](ibus_rime.yaml) + [`ibus_rime.custom.yaml`](ibus_rime.custom.yaml)) | **三系统开箱即用**：统一默认**经典竖排 + 行内预编辑**，全文件无 BOM 纯 UTF-8 编码 |
+| **本仓库 `rime-pure`** | ✅ **完备**<br>([`weasel.yaml`](weasel.yaml) + [`weasel.custom.yaml`](weasel.custom.yaml)) | ✅ **完备**<br>([`squirrel.yaml`](squirrel.yaml) + [`squirrel.custom.yaml`](squirrel.custom.yaml)) | ✅ **完备**<br>([`ibus_rime.yaml`](ibus_rime.yaml) + [`ibus_rime.custom.yaml`](ibus_rime.custom.yaml)) | **三系统开箱即用**：统一默认**经典竖排 + 行内预编辑**，全文件无 BOM 纯 UTF-8 编码 |
 
 * **macOS（鼠须管 Squirrel）专项校对**：避免显式硬编码 `PingFangSC-Regular` 导致汉字 Emoji 变成黑白，通过 `Avenir` 与空字体回退机制让 macOS CoreText 自动调用原生苹方与彩色 Apple Color Emoji；不在皮肤内硬编码 `candidate_list_layout` 和 `inline_preedit`，确保 [`squirrel.custom.yaml`](squirrel.custom.yaml) 补丁 100% 生效。
 * **Linux（IBus-Rime / Fcitx5-Rime）专项校对**：遵循官方命名 [`ibus_rime.yaml`](ibus_rime.yaml) 与 [`ibus_rime.custom.yaml`](ibus_rime.custom.yaml)，全部脚本路径采用正斜杠（`/`），全仓库无 BOM UTF-8 编码。
@@ -313,7 +313,7 @@ patch:
 
 ## 💬 八、问题反馈、建议与参与贡献
 
-使用过程中如果遇到部署报错、词库/按键疑问，或者有更好的配置改进建议，欢迎直接在本仓库的 **[Issues](https://github.com/Try7x7/my-rime/issues)** 中留言或提交 Pull Request。
+使用过程中如果遇到部署报错、词库/按键疑问，或者有更好的配置改进建议，欢迎直接在本仓库的 **[Issues](https://github.com/Try7x7/rime-pure/issues)** 中留言或提交 Pull Request。
 
 * **不熟悉 GitHub 怎么提 Issue / 提建议 / 下载压缩包？**
   请查看专门为新手准备的通用说明文档：**[GitHub 新手使用指南（Try7x7/github-guide）](https://github.com/Try7x7/github-guide)** —— 里面包含从零开始的下载方法、提问/建议模板、贴截图技巧以及网页端直接改文档提 PR 的步骤，无需会写代码或使用命令行。
