@@ -4,6 +4,16 @@
 
 ---
 
+## [2.0.1] - 2026-12-30
+
+### 变更（Changed）
+- **方案选单快捷键与 URL 识别**：在 [`default.yaml`](default.yaml) 的 `switcher/hotkeys` 中默认启用 `Alt+grave`（并注释说明 Linux GNOME/Ubuntu 下与「切换同应用窗口」的冲突，预留注释状态的 `Control+grave`），同时在 `recognizer/patterns/url` 中补充 `google[.]`。
+
+### 修复（Fixed）
+- **小鹤双拼飞键候选排序异常**：将 [`flypy_chord_rule.yaml`](flypy_chord_rule.yaml) 中目标为空码及极低频生僻字碰撞的 9 条规则（`qn→fn`、`iy→iw`、`vg→vk`、`dr→df`、`te→df`、`dq→df`、`lm→nz`、`i([kl])→ix`、`b([fg])→s$1`）移出 `/correction` 改为等权飞键，其余与常用音节碰撞的 20 条规则（含拆分出的 `nq→nf`）继续保留 `/correction`。彻底修复在开启自动造句时 `librime` 将 `/correction` 整词判定为不可靠候选并强行触发 `MakeSentence` 导致生造单字组合（如 `wjvk` →「万拽」）反超词库真词（「完整」）排在首位的问题，同时完整保留自动造句与默认语法权重。
+
+---
+
 ## [2.0.0] - 2026-12-30
 
 ### 新增（Added）
