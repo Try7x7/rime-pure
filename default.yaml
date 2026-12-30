@@ -8,8 +8,8 @@ config_version: '2026-02-06'
 
 # 方案列表
 schema_list:
-  # 极致纯双拼架构：仅保留微软双拼主力方案 + 纯英文独立方案
   - schema: double_pinyin_mspy     # 微软双拼（主力方案）
+  - schema: double_pinyin_flypy    # 小鹤双拼（含可选飞键补丁）
   - schema: rime_frost             # 白霜拼音（全拼方案）
   - schema: melt_eng               # 纯英文输入方案（冷英）
 
@@ -198,6 +198,9 @@ key_binder:
   # Lua 配置: 以词定字（上屏当前词句的第一个或最后一个字），和中括号翻页有冲突
   select_first_character: "bracketleft"  # 左中括号 [
   select_last_character: "bracketright"  # 右中括号 ]
+  # Lua 配置: 候选词置顶/取消置顶（支持同键切换，按方案隔离）
+  pin_cand: "Control+t"
+  unpin_cand: "Control+t"
 
   bindings:
     # Tab / Shift+Tab 切换光标至下/上一个拼音

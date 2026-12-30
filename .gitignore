@@ -20,6 +20,8 @@ user.yaml
 # 个人敏感私有词库（脱敏隔离）
 *private*
 *.local.txt
+# Ctrl+t 置顶词用户数据（纯文本 TSV，按方案隔离，不提交至仓库）
+pin_word_records.txt
 
 # 系统与编辑器缓存
 .DS_Store

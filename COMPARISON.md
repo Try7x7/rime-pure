@@ -51,7 +51,7 @@
 
 ### 2. 词典目录（`cn_dicts*` & `en_dicts`）对比
 
-| 目录 | 原版 `rime-frost` | 现在的 `my-rime` | 说明 |
+| 目录 | 原版 `rime-frost` | 现在的 `rime-pure` | 说明 |
 | :--- | :--- | :--- | :--- |
 | **`cn_dicts/`** | 8 个核心词库文件 | **8 个完全一致**（`8105`, `41448`, `GB18030-2022`, `base`, `ext`, `others`, `corrections`, `tencent`） | 100% 继承白霜清洗后的高质量核心字词库 |
 | **`cn_dicts_cell/`** | 23 个专业领域细胞词库 | **23 个全部保留 + 新增 1 个 `custom_dict_personal.dict.yaml`** | 预留个人专属词库挂载位，已在 `rime_ice.dict.yaml` 中默认启用，参与整句造词 |
@@ -60,7 +60,7 @@
 
 ### 3. Lua 脚本（`lua/`）与 OpenCC（`opencc/`）瘦身对比
 
-| 目录 | 原版 `rime-frost` | 现在的 `my-rime` | 说明 |
+| 目录 | 原版 `rime-frost` | 现在的 `rime-pure` | 说明 |
 | :--- | :--- | :--- | :--- |
 | **`lua/`** | **21 个 Lua 脚本**（含 `calculator.lua`、`calc_translator.lua`、`search.lua`、`t9_preedit.lua`、`lunar.lua`、`force_gc.lua`、`unicode.lua` 等） | **10 个纯内存安全 Lua 脚本** + `lua/aux_code/moqi_aux_code.txt` | 移除所有含动态代码执行（`load`）或用不到的边缘功能脚本，新增 Emoji 降频滤镜 `reduce_emoji_filter.lua`，所有保留脚本均为纯内存操作（仅辅码表只读加载），零外部依赖隐患 |
 | **`opencc/`** | **37 个文件**（含火星文 `martian`、墨奇拆分展示 `moqi_chaifen`、以及与 Rime 内置重复的 `s2t`/`t2s`/`hk`/`tw`/`jp` `.ocd2` 二进制字典） | **仅保留核心 3 个文件**（`emoji.json`、`emoji.txt`、`others.txt`） | 简繁转换直接调用 Rime 引擎内置的 `s2t.json`，彻底清除数十兆重复二进制字典 |

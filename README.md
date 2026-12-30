@@ -3,6 +3,7 @@
 本项目基于 **[雾凇拼音 (rime-ice)](https://github.com/iDvel/rime-ice)** 与 **[白霜拼音 (rime-frost)](https://github.com/gaboolic/rime-frost)** 深度整合定制，专注于 **PC 全平台（Windows / macOS / Linux）极简、高效、安全、开箱即用** 的中文与中英混输体验。
 
 * **主力方案**：微软双拼（`double_pinyin_mspy`）
+* **小鹤双拼**：小鹤双拼（`double_pinyin_flypy`，默认通过补丁集成飞键规则，可一键开关）
 * **备用全拼**：白霜拼音（`rime_frost`）
 * **独立英文**：冷英方案（`melt_eng`）
 
@@ -31,10 +32,12 @@
 | **八股文统计语言模型** | [白霜拼音 / 墨奇模型 (`zh-moqi.gram`)](https://github.com/gaboolic/rime-frost/blob/master/zh-moqi.gram) | 整句上下文搭配打分，让长句连打更智能 | 纯靠单词词频拼长句容易出错，加入语言模型后整句准确率大幅提升（详见下文 [语言模型专章](#-语言模型zh-moqigram是什么怎么用怎么换)） |
 | **墨奇辅助码** | 白霜拼音 / 墨奇形码（`rime_frost_aux` + `aux_lookup_filter.lua`） | 遇到同音字时按 `` ` `` + 部首声母快速筛字 | 替代雾凇原本编译慢、码长长的 `radical_pinyin` 拆字方案，部署时间从十几秒降至 **1~2 秒**，且支持句中直接筛字 |
 | **双拼通用声母简码** | 精选自白霜通用声母词表（`shuangpin_jian`） | 1~4 键声母速打高频词与四字成语（如 `w` -> 我、`abjb` -> 按部就班） | 剔除了小鹤双拼专属韵母编码，仅保留四大双拼 100% 通用的纯声母简码；权重设为 `1.0`（低于主双拼 `1.2`），不抢正常双字词首选 |
+| **小鹤双拼与飞键补丁** | 雾凇小鹤映射 + [`boomker/rime-fast-xhup`](https://github.com/boomker/rime-fast-xhup/blob/main/flypy_chord_rule.yaml) | 提供完整小鹤双拼方案及可选音码飞键规则（左右手对侧击键派生） | 飞键规则通过 `double_pinyin_flypy.custom.yaml` 解耦挂载，不影响微软双拼与全拼，可一键关闭 |
+| **`Ctrl+t` 词组置顶** | 参考 `rime-fast-xhup` 思路、本仓库零依赖重写（`lua/pin_word.lua`） | 选中任意候选按 `Ctrl+t` 一键置顶/取消置顶，按方案隔离持久化 | 摒弃上游写 Lua 脚本与多文件依赖，改用单文件 + 纯文本 TSV（`pin_word_records.txt`，已入 `.gitignore`） |
 | **Emoji 降频 & 双模式日期** | 本仓库二次定制（`reduce_emoji_filter.lua`、`date_translator.lua`） | Emoji 固定退到第 6 位（第二页首位）；日期支持 `/rq` 置顶 + `riqi` 第 5 位 | 既防止 Emoji 挤占第一页常用汉字，又避免双拼下 `sj`/`xq`/`ts`（三/修/同）被日期时间误触发 |
 | **跨平台前端配置** | 本仓库三端对齐（`weasel` / `squirrel` / `ibus_rime`） | 统一 Windows / macOS / Linux 的竖排候选与行内预编辑界面 | 补齐白霜原版缺失的前端配置，克隆到任意系统都能开箱即用 |
 
-更详细的上游对比数据可参阅 [COMPARISON.md](COMPARISON.md)。
+更详细的上游对比数据可参阅 [COMPARISON.md](COMPARISON.md)，版本变更记录可参阅 [CHANGELOG.md](CHANGELOG.md)。
 
 ---
 
@@ -44,11 +47,17 @@
 
 ```text
 rime-pure/
+├── 📄 项目文档与仓库配置
+│   ├── README.md                        # 主说明文档（架构、语言模型、安装、速查与安全审计）
+│   ├── CHANGELOG.md                     # 版本更新日志（Keep a Changelog 格式）
+│   ├── COMPARISON.md                    # 与雾凇 (rime-ice) / 白霜 (rime-frost) 深度对比报告
+│   └── .gitignore                       # 排除 build/、*.userdb/、pin_word_records.txt 等隐私与缓存
+│
 ├── 🌐 全局与方案入口
-│   ├── default.yaml                  # 全局基础配置（方案选单列表、翻页键位、通用标点、快捷键）
-│   ├── default.custom.yaml           # 全局用户补丁（专注全局行为定制，已剥离界面样式）
-│   ├── zh-moqi.gram                  # 八股文 N-Gram 统计语言模型（双拼与全拼共享，提升整句连打准确率）
-│   └── symbols_v.yaml                # 符号映射表（提供 /fh、/jt、/sx 等斜杠符号菜单）
+│   ├── default.yaml                     # 全局基础配置（方案选单列表、翻页键位、通用标点、快捷键）
+│   ├── default.custom.yaml              # 全局用户补丁（专注全局行为定制，已剥离界面样式）
+│   ├── zh-moqi.gram                     # 八股文 N-Gram 统计语言模型（三套中文方案共享，~7.34 MB）
+│   └── symbols_v.yaml                   # 符号映射表（提供 /fh、/jt、/sx 等斜杠符号菜单）
 │
 ├── 🖥️ 跨平台前端界面配置（只管外观，不管词库）
 │   ├── weasel.yaml / weasel.custom.yaml       # Windows 小狼毫前端（竖排、行内预编辑、微软雅黑）
@@ -56,56 +65,68 @@ rime-pure/
 │   └── ibus_rime.yaml / ibus_rime.custom.yaml # Linux IBus-Rime 前端（竖排、行内预编辑）
 │
 ├── ⌨️ 输入方案定义（Schema：决定“怎么打字、挂哪些词库和插件”）
-│   ├── double_pinyin_mspy.schema.yaml # 微软双拼主方案（rime_ice 词库 + melt_eng + 墨奇辅码 + shuangpin_jian 简码）
-│   ├── rime_frost.schema.yaml         # 白霜全拼方案（共享 rime_ice 词库 + melt_eng + 墨奇辅码）
-│   ├── melt_eng.schema.yaml           # 英文次翻译器及纯英文方案（内联双拼与全拼派生，0 警告）
-│   ├── rime_frost_aux.schema.yaml     # 墨奇单字辅助码查字次方案（供 ` 键辅码调用）
-│   └── shuangpin_jian.schema.yaml     # 双拼通用声母简码次方案（独立编译，0 错误）
+│   ├── double_pinyin_mspy.schema.yaml   # 微软双拼主方案（rime_ice + melt_eng_mspy + 墨奇辅码 + shuangpin_jian）
+│   ├── double_pinyin_flypy.schema.yaml  # 小鹤双拼方案（rime_ice + melt_eng_flypy + 墨奇辅码 + shuangpin_jian）
+│   ├── double_pinyin_flypy.custom.yaml  # 小鹤双拼补丁（追加挂载 flypy_chord_rule.yaml，可一键开关）
+│   ├── flypy_chord_rule.yaml            # 上游小鹤音码飞键规则片段（boomker/rime-fast-xhup）
+│   ├── rime_frost.schema.yaml           # 白霜全拼方案（rime_ice + melt_eng + 墨奇辅码）
+│   ├── melt_eng.schema.yaml             # 纯英文方案及白霜全拼英文棱镜（__include melt_eng_common + 全拼派生）
+│   ├── melt_eng_mspy.schema.yaml        # 微软双拼专用英文棱镜次方案（共用 melt_eng 词库，独立 prism）
+│   ├── melt_eng_flypy.schema.yaml       # 小鹤双拼专用英文棱镜次方案（共用 melt_eng 词库，独立 prism）
+│   ├── melt_eng_common.yaml             # 英文通用数字/符号/大小写派生片段（单向被上述三方案引用，0 警告）
+│   ├── rime_frost_aux.schema.yaml       # 墨奇单字辅助码查字次方案（供 ` 键辅码调用）
+│   └── shuangpin_jian.schema.yaml       # 双拼通用声母简码次方案（独立编译，0 错误）
 │
 ├── 📚 词典与数据索引（Dict）
-│   ├── rime_ice.dict.yaml            # 中文主词库入口（通过 import_tables 挂载所有字表与细胞词库）
-│   ├── melt_eng.dict.yaml            # 英文主词典入口（挂载 en.dict.yaml 与 en_ext.dict.yaml）
-│   ├── rime_frost_aux.dict.yaml      # 墨奇辅助码形码单字查字字典
-│   ├── shuangpin_jian.dict.yaml      # 双拼通用声母简码入口词典（挂载 cn_dicts_common 简拼）
+│   ├── rime_ice.dict.yaml               # 中文主词库入口（通过 import_tables 挂载所有字表与细胞词库）
+│   ├── melt_eng.dict.yaml               # 英文主词典入口（挂载 en.dict.yaml 与 en_ext.dict.yaml）
+│   ├── rime_frost_aux.dict.yaml         # 墨奇辅助码形码单字查字字典
+│   ├── shuangpin_jian.dict.yaml         # 双拼通用声母简码入口词典（挂载 cn_dicts_common 简拼）
 │   │
-│   ├── cn_dicts/                     # 核心字词库分片（8105常用字、41448大字表、GB18030、基础/扩展词库）
-│   ├── cn_dicts_cell/                # 20+ 专业领域细胞词库（计算机、地理、数理化、成语等）
+│   ├── cn_dicts/                        # 核心字词库分片（8 个：8105、41448、GB18030-2022、base、ext 等）
+│   ├── cn_dicts_cell/                   # 23 个专业领域细胞词库（计算机、地理、数理化、成语等）
 │   │   └── custom_dict_personal.dict.yaml # 个人专属自定义词库（预留挂载位，参与整句联想）
-│   ├── cn_dicts_common/              # 双拼通用声母简码（jian 1~3简、4jian、chengyu成语、changcijian长词）
-│   └── en_dicts/                     # 英文及中英混合词表
-│       ├── en.dict.yaml / en_ext.dict.yaml # 英文基础词库
-│       ├── cn_en_mspy.txt            # 微软双拼中英混输词表（供 double_pinyin_mspy 方案调用）
-│       └── cn_en.txt                 # 全拼中英混输词表（供 rime_frost 方案调用）
+│   ├── cn_dicts_common/                 # 双拼通用声母简码（4 个：jian、4jian_no_conflict、chengyu、changcijian）
+│   └── en_dicts/                        # 英文及中英混合词表（5 个）
+│       ├── en.dict.yaml / en_ext.dict.yaml # 英文基础与扩展词库
+│       ├── cn_en_mspy.txt               # 微软双拼中英混输词表（供 double_pinyin_mspy 调用）
+│       ├── cn_en_flypy.txt              # 小鹤双拼中英混输词表（供 double_pinyin_flypy 调用）
+│       └── cn_en.txt                    # 全拼中英混输词表（供 rime_frost 调用）
 │
 ├── 📝 自定义短语（高优先级置顶，权重 99）
-│   ├── custom_phrase_double.txt      # 微软双拼自定义短语（如常用模板、快捷文本）
-│   └── custom_phrase.txt             # 全拼自定义短语
+│   ├── custom_phrase_double.txt         # 双拼通用自定义短语（微软双拼 / 小鹤双拼共用）
+│   └── custom_phrase.txt                # 全拼自定义短语
 │
-├── 🧩 安全 Lua 扩展（10 个脚本，纯内存运行、多方案 env 隔离）
-│   ├── lua/date_translator.lua       # 双模式日期扩展（/rq 置顶输出 + riqi 第 5 位固定候选）
-│   ├── lua/reduce_english_filter.lua # 短英文降权（防止 3~4 字母英文抢占中文首选）
-│   ├── lua/reduce_emoji_filter.lua   # Emoji 降频滤镜（固定从第 6 位即第二页首位开始显示）
-│   ├── lua/long_word_filter.lua      # 长词优先（提升整句连打流畅度）
-│   ├── lua/corrector.lua             # 错音错字纠正提示
-│   ├── lua/select_character.lua      # 以词定字（按 [ / ] 提取词组中的单字）
-│   ├── lua/autocap_filter.lua        # 英文自动首字母大写
-│   ├── lua/aux_lookup_filter.lua     # 墨奇辅助码滤镜（按 ` 触发单字与句中形码筛选）
-│   ├── lua/aux_code/moqi_aux_code.txt# 墨奇部首形码数据源（仅只读加载）
-│   ├── lua/convert_ar_num_to_zh.lua  # 数字转汉字算法库（支持中文大写日期）
-│   └── lua/debuger.lua               # 开发者调试器（默认注释关闭）
+├── 🧩 Lua 扩展（11 个脚本：10 个纯内存 + 1 个受控 TSV 持久化，多方案 env 隔离）
+│   ├── lua/pin_word.lua                 # Ctrl+t 候选词置顶/取消置顶（按 schema_id 隔离，纯文本 TSV 持久化）
+│   ├── lua/date_translator.lua          # 双模式日期扩展（/rq 置顶输出 + riqi 第 5 位固定候选）
+│   ├── lua/reduce_english_filter.lua    # 短英文降权（防止 3~4 字母英文抢占中文首选）
+│   ├── lua/reduce_emoji_filter.lua      # Emoji 降频滤镜（固定从第 6 位即第二页首位开始显示）
+│   ├── lua/long_word_filter.lua         # 长词优先（提升整句连打流畅度）
+│   ├── lua/corrector.lua                # 错音错字纠正提示
+│   ├── lua/select_character.lua         # 以词定字（按 [ / ] 提取词组中的单字）
+│   ├── lua/autocap_filter.lua           # 英文自动首字母大写
+│   ├── lua/aux_lookup_filter.lua        # 墨奇辅助码滤镜（按 ` 触发单字与句中形码筛选）
+│   ├── lua/convert_ar_num_to_zh.lua     # 数字转汉字算法库（支持中文大写日期）
+│   ├── lua/debuger.lua                  # 开发者调试器（默认注释关闭）
+│   └── lua/aux_code/
+│       └── moqi_aux_code.txt            # 墨奇部首形码数据源（仅只读加载）
 │
-└── 🎨 OpenCC 转换
-    ├── opencc/emoji.json / emoji.txt # Emoji 字符转换映射
-    └── opencc/others.txt             # 特殊词汇与符号转换映射（配合 emoji.json 使用）
+└── 🎨 OpenCC 转换（3 个）
+    ├── opencc/emoji.json / emoji.txt    # Emoji 字符转换映射
+    └── opencc/others.txt                # 特殊词汇与符号转换映射（配合 emoji.json 使用）
 ```
+
+> 运行时生成的个人数据文件（**不入 Git**，已由 [`.gitignore`](.gitignore) 忽略）：`build/`（编译缓存）、`*.userdb/`（用户词频库）、`pin_word_records.txt`（`Ctrl+t` 置顶记录，按 `schema_id` 隔离）、`installation.yaml`、`user.yaml`。
 
 ### 方案与组件引用关系矩阵
 
-| 输入方案 | 主词典 (`dictionary`) | 双拼简码 (`shuangpin_jian`) | 英文混输 (`user_dict`) | 自定义短语 (`user_dict`) | 辅助码依赖 (`frost_aux`) | 语言模型 (`grammar`) |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **微软双拼 (`double_pinyin_mspy`)** | `rime_ice.dict.yaml` | `shuangpin_jian` (权重 1.0) | `en_dicts/cn_en_mspy` | `custom_phrase_double` | `rime_frost_aux` | `zh-moqi.gram` |
-| **白霜全拼 (`rime_frost`)** | `rime_ice.dict.yaml` | 无（双拼专属） | `en_dicts/cn_en` | `custom_phrase` | `rime_frost_aux` | `zh-moqi.gram` |
-| **冷英纯英文 (`melt_eng`)** | `melt_eng.dict.yaml` | 无 | 无 | 无 | 无 | 无 |
+| 输入方案 | 主词典 (`dictionary`) | 英文棱镜 (`melt_eng`) | 双拼简码 (`shuangpin_jian`) | 英文混输 (`user_dict`) | 自定义短语 (`user_dict`) | 辅助码依赖 (`frost_aux`) | 语言模型 (`grammar`) | `Ctrl+t` 置顶 |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :---: |
+| **微软双拼 (`double_pinyin_mspy`)** | `rime_ice.dict.yaml` | `melt_eng_mspy` | `shuangpin_jian` (权重 1.0) | `en_dicts/cn_en_mspy` | `custom_phrase_double` | `rime_frost_aux` | `zh-moqi.gram` | ✅ |
+| **小鹤双拼 (`double_pinyin_flypy`)** | `rime_ice.dict.yaml` | `melt_eng_flypy` | `shuangpin_jian` (权重 1.0) | `en_dicts/cn_en_flypy` | `custom_phrase_double` | `rime_frost_aux` | `zh-moqi.gram` | ✅ |
+| **白霜全拼 (`rime_frost`)** | `rime_ice.dict.yaml` | `melt_eng` | 无（双拼专属） | `en_dicts/cn_en` | `custom_phrase` | `rime_frost_aux` | `zh-moqi.gram` | ✅ |
+| **冷英纯英文 (`melt_eng`)** | `melt_eng.dict.yaml` | 自身 | 无 | 无 | 无 | 无 | 无 | — |
 
 ---
 
@@ -126,10 +147,10 @@ rime-pure/
   ```text
   7B9A593CE9F58BD538048CEF11F825C3CD86307030552726D58785DD87D98AE9
   ```
-* **当前状态**：**已默认在微软双拼（`double_pinyin_mspy.schema.yaml`）与白霜全拼（`rime_frost.schema.yaml`）中启用**，无需任何额外配置即可直接生效。
+* **当前状态**：**已默认在微软双拼（`double_pinyin_mspy.schema.yaml`）、小鹤双拼（`double_pinyin_flypy.schema.yaml`）与白霜全拼（`rime_frost.schema.yaml`）中启用**，无需任何额外配置即可直接生效。
 
 ### 3. 方案里语言模型参数都是什么意思？
-在 [`double_pinyin_mspy.schema.yaml`](double_pinyin_mspy.schema.yaml) 和 [`rime_frost.schema.yaml`](rime_frost.schema.yaml) 中可以看到如下配置：
+在 [`double_pinyin_mspy.schema.yaml`](double_pinyin_mspy.schema.yaml)、[`double_pinyin_flypy.schema.yaml`](double_pinyin_flypy.schema.yaml) 和 [`rime_frost.schema.yaml`](rime_frost.schema.yaml) 中可以看到如下配置：
 
 ```yaml
 grammar:
@@ -156,7 +177,7 @@ translator:
 不想改任何 YAML 配置文件时，直接把新下载的 `xxx.gram` 文件重命名为 **`zh-moqi.gram`**，覆盖替换本仓库根目录里的同名文件，然后点击输入法菜单 **「重新部署 (Deploy)」** 即可生效。
 
 #### 方法 B：通过 `.custom.yaml` 补丁切换（适合保留多个模型随时切换）
-将新下载的模型（假设叫 `wanxiang-lts-zh-hans.gram`）放到本仓库根目录，然后新建或编辑对应方案的补丁文件（全拼改 `rime_frost.custom.yaml`，微软双拼改 `double_pinyin_mspy.custom.yaml`），写入如下内容并「重新部署」：
+将新下载的模型（假设叫 `wanxiang-lts-zh-hans.gram`）放到本仓库根目录，然后新建或编辑对应方案的补丁文件（全拼改 `rime_frost.custom.yaml`，微软双拼改 `double_pinyin_mspy.custom.yaml`，小鹤双拼则在现有 `double_pinyin_flypy.custom.yaml` 的 `patch:` 下追加），写入如下内容并「重新部署」：
 
 ```yaml
 patch:
@@ -199,7 +220,7 @@ patch:
 ## ⌨️ 五、日常使用与「忘了怎么用」速查手册
 
 ### 1. 基础操作与方案切换
-* **呼出方案选单**：按 **`F4`**（可在「微软双拼」、「白霜拼音（全拼）」、「Easy English 纯英文」之间切换，以及开关简繁、Emoji、全半角）。
+* **呼出方案选单**：按 **`F4`**（可在「微软双拼」、「小鹤双拼」、「白霜拼音（全拼）」、「Easy English 纯英文」之间切换，以及开关简繁、Emoji、全半角）。
 * **中英文切换**：按左 **`Shift`** 键（右 Shift 默认屏蔽，防止误触）。
 * **翻页**：按 **`-`（减号）** 上一页、**`=`（等号）** 下一页，或使用 `PageUp` / `PageDown`。
 * **直接上屏原始字母**：按 **`Enter`**（回车）；中英混输时直接输入常见英文（首字母大写如 `GitHub` 会自动保留大小写）。
@@ -210,10 +231,11 @@ patch:
 | 功能 | 怎么按 / 触发方式 | 示例与效果说明 |
 | :--- | :--- | :--- |
 | **以词定字** | **`[`** 选首字 / **`]`** 选尾字 | 打出词组「饕餮」后，按 `]` 直接上屏单字「餮」，不用翻页找单字 |
+| **候选词一键置顶** | 选中候选按 **`Ctrl + T`** | 将高亮词条置顶到第 1 位（带 `ᵀᴼᴾ` 角标）；再次按 `Ctrl + T` 取消置顶。按方案隔离存储在 `pin_word_records.txt`（已加入 `.gitignore`） |
 | **4 键成语简码** | **4 键声母简拼**（双拼专属） | 输入 `abjb` 输出「按部就班」，输入 `blcd` 输出「拔苗助长」，无需敲满 8 键 |
 | **1~3 键声母速打** | **单键 / 2~3 键声母**（双拼专属） | 输入 `w` 候选出「我/问题/为什么」，输入 `u` 出「是/什么/是不是」 |
 | **`e` 前缀俗语长词** | **`e` + 声母简拼**（双拼专属） | 输入 `ebdbu` 直接输出「不打不相识」，`ebdih` 输出「不到长城非好汉」 |
-| **第 5 位固定日期/时间** | 直接打 **日期 / 时间 / 星期** | 输入 `riqi`（日期）、`uijm`/`shijian`（时间）、`x;qi`/`xingqi`（星期），**第 5 位**固定显示当前日期/时间，按 `5` 上屏 |
+| **第 5 位固定日期/时间** | 直接打 **日期 / 时间 / 星期** | 输入 `riqi`（日期）、`uijm`/`shijian`（时间）、`x;qi`/`xkqi`/`xingqi`（星期），**第 5 位**固定显示当前日期/时间，按 `5` 上屏 |
 | **斜杠 `/` 快捷时间** | **`/rq`** **`/sj`** **`/xq`** **`/dt`** **`/ts`** | 第 1 位直接置顶输出当前日期、时间、星期、ISO 8601 时间、Unix 时间戳（亦支持 `/rqzh` 中文大写日期、`/rqen` 英文日期） |
 | **斜杠 `/` 符号菜单** | **`/` + 分类缩写** | `/fh`（常用符号）、`/jt`（箭头）、`/dw`（单位）、`/sx`（数学符号）、`/bq`（表情）、`/1`~`/10`（序号）；单按 `/` 首选依然是 `/` |
 | **反引号 `` ` `` 墨奇辅助码** | 拼音后追加 **`` ` `` + 部首声母** | 同音重码或长句局部纠错时，按 `` ` `` + 1~2 位部首读音声母（如 `` `m `` 木字旁、`` `y `` 言字旁、`` `r `` 单人旁）精准置顶目标字 |
@@ -244,8 +266,10 @@ patch:
   A：必须点击输入法菜单里的 **「重新部署 (Deploy)」**，Rime 重新编译词库与配置后才会生效。
 * **Q2：为什么 Emoji 表情没出现在第一页（前 5 个候选）？**
   A：这是刻意设计的！为了避免表情符号挤掉常用汉字，[`reduce_emoji_filter.lua`](lua/reduce_emoji_filter.lua) 将 Emoji 固定降频到第 6 位（第二页第 1 个）。打完词按 `=` 翻一页就能选到表情；如果不想降频，在方案 YAML 中将 `reduce_emoji_filter/idx` 改为 `1` 即可。
-* **Q3：为什么个人词库（`*.userdb`）不会提交到 Git？**
-  A：Rime 会把你日常打过的词频与输入习惯记录在 `*.userdb/` 目录里，属于个人隐私数据。本仓库已在 [`.gitignore`](.gitignore) 中严格排除 `*.userdb/`、`installation.yaml`、`user.yaml`、`build/` 等目录，防止隐私泄露与二进制冲突。
+* **Q3：为什么个人词库（`*.userdb`）和置顶记录不会提交到 Git？**
+  A：Rime 会把你日常打过的词频与输入习惯记录在 `*.userdb/` 目录里，[`pin_word.lua`](lua/pin_word.lua) 也会将 `Ctrl+t` 置顶词记录在 `pin_word_records.txt` 中，均属于个人隐私数据。本仓库已在 [`.gitignore`](.gitignore) 中严格排除 `*.userdb/`、`pin_word_records.txt`、`installation.yaml`、`user.yaml`、`build/` 等文件，防止隐私泄露与二进制冲突。
+* **Q4：小鹤双拼如何关闭或开启飞键补丁？**
+  A：小鹤双拼（[`double_pinyin_flypy.schema.yaml`](double_pinyin_flypy.schema.yaml)）默认通过 [`double_pinyin_flypy.custom.yaml`](double_pinyin_flypy.custom.yaml) 挂载了来自 `boomker/rime-fast-xhup` 的音码飞键规则（[`flypy_chord_rule.yaml`](flypy_chord_rule.yaml)），以 `speller/algebra/+:` 方式追加，不会覆盖原有双拼规则。若只想使用原版小鹤双拼，注释掉 `double_pinyin_flypy.custom.yaml` 中的 `speller/algebra/+:` 两行（或删除该文件），然后「重新部署」即可。注意该飞键规则为小鹤双拼专属，不适用于微软双拼或全拼。
 
 ---
 
@@ -270,10 +294,10 @@ patch:
 
 ## 🛡️ 七、架构优化、跨平台校对与安全审计记录
 
-### 1. Lua 扩展安全审核与精简（共 10 个脚本）
-对所有 Lua 脚本进行了静态安全审查（确保**无网络外联通信、无系统命令执行、无 `load()` 动态求值、无本地文件写入**），并完成了 `librime-lua` 多方案共享虚拟机下的 **`env` 实例状态隔离**（防止切换全拼/双拼时发生触发词或降权表串台）：
+### 1. Lua 扩展安全审核与精简（共 11 个脚本）
+对所有 Lua 脚本进行了静态安全审查（确保**无网络外联通信、无系统命令执行、无 `load()` 动态求值**），并完成了 `librime-lua` 多方案共享虚拟机下的 **`env` 实例状态隔离**（防止切换全拼/双拼时发生触发词或降权表串台）：
 
-* **✅ 保留并启用的纯内存安全 Lua**：
+* **✅ 保留并启用的纯内存安全 Lua（10 个）**：
   * [`reduce_english_filter.lua`](lua/reduce_english_filter.lua)：**短英文降权**，防止 3~4 字母短英文抢占中文首选。
   * [`reduce_emoji_filter.lua`](lua/reduce_emoji_filter.lua)：**Emoji 降频滤镜**，将 Emoji 固定退至第 6 位（第二页首位）之后显示。
   * [`long_word_filter.lua`](lua/long_word_filter.lua)：**长词优先**，提升整句连续输入的命中率。
@@ -284,6 +308,9 @@ patch:
   * [`date_translator.lua`](lua/date_translator.lua)：**双模式日期时间扩展**，同时支持 `/rq` 置顶触发与 `riqi` 第 5 位固定候选。
   * [`convert_ar_num_to_zh.lua`](lua/convert_ar_num_to_zh.lua)：数字转中文算法库（供 `date_translator.lua` 生成中文大写日期）。
   * [`debuger.lua`](lua/debuger.lua)：**开发者调试器**（默认在方案中注释关闭，排错时可取消注释查看内部编码流）。
+
+* **📝 受控用户数据持久化 Lua（1 个）**：
+  * [`pin_word.lua`](lua/pin_word.lua)：**`Ctrl + T` 候选词一键置顶 / 取消置顶**（零外部依赖单文件实现，挂载至微软双拼 / 小鹤双拼 / 白霜全拼）。仅以**纯文本 TSV** 格式读写用户目录 `pin_word_records.txt`（按 `schema_id` 隔离，绝不写入或 `require` 可执行 Lua 代码），且该数据文件已加入 [`.gitignore`](.gitignore) 防止隐私泄露。
 
 * **❌ 已移除/剥离的冗余或高风险 Lua**：
   * `cold_word_drop/`（含 `io.open` 本地文件直接写操作）
@@ -296,8 +323,8 @@ patch:
 ### 2. 方案精简与编译器 0 警告改造
 * **剥离部件拆字反查（`radical_pinyin`）**：移除庞大的拆字部首棱镜与反查滤镜链，大幅降低常驻内存，使重新部署由十几秒缩短至 **1~2 秒**。
 * **剥离移动端九键方案（`t9`）**：移除 PC 端无用的九宫格方案。
-* **消除 `melt_eng` 循环依赖警告**：将微软双拼与全拼的数字/符号英文拼写派生规则直接展开内联（inline）至 [`melt_eng.schema.yaml`](melt_eng.schema.yaml)（双拼打 `cjwjw` 或全拼打 `cjiajia` 均能输出 `C++`），实现部署时 **0 Warning、0 Error**。
-* **杜绝全双混拼**：微软双拼（[`double_pinyin_mspy.schema.yaml`](double_pinyin_mspy.schema.yaml)）与白霜全拼（[`rime_frost.schema.yaml`](rime_frost.schema.yaml)）严格分离，共用底层词库但各自独立棱镜，杜绝编码重码污染。
+* **消除 `melt_eng` 循环依赖警告并按方案隔离棱镜**：将通用英文派生抽取至 [`melt_eng_common.yaml`](melt_eng_common.yaml) 单向引用，拆分 [`melt_eng.schema.yaml`](melt_eng.schema.yaml)（全拼/纯英文）、[`melt_eng_mspy.schema.yaml`](melt_eng_mspy.schema.yaml)（微软双拼）、[`melt_eng_flypy.schema.yaml`](melt_eng_flypy.schema.yaml)（小鹤双拼）三个独立棱镜，共用同一份 `melt_eng.dict.yaml` 词库，杜绝跨方案串码且实现部署 **0 Warning、0 Error**。
+* **杜绝全双混拼**：微软双拼（[`double_pinyin_mspy.schema.yaml`](double_pinyin_mspy.schema.yaml)）、小鹤双拼（[`double_pinyin_flypy.schema.yaml`](double_pinyin_flypy.schema.yaml)）与白霜全拼（[`rime_frost.schema.yaml`](rime_frost.schema.yaml)）严格分离，共用底层词库但各自独立棱镜，杜绝编码重码污染。
 
 ### 3. 跨平台三系统（Windows / macOS / Linux）前端配置对齐
 | 仓库 / 平台 | Windows (`weasel.yaml`) | macOS (`squirrel.yaml`) | Linux (`ibus_rime.yaml`) | 三端开箱即用表现 |

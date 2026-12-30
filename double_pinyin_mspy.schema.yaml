@@ -23,7 +23,7 @@ schema:
   description: |
     微软双拼（雾凇框架 × 白霜词库与辅码增强版）
   dependencies:
-    - melt_eng        # 英文输入，作为次翻译器挂载到拼音方案
+    - melt_eng_mspy   # 微软双拼专用英文棱镜次方案
     - rime_frost_aux  # 墨奇辅助码查字
     - shuangpin_jian  # 双拼通用声母简码
 
@@ -50,6 +50,7 @@ switches:
 engine:
   processors:
     - lua_processor@*select_character  # 以词定字
+    - lua_processor@*pin_word*processor  # Ctrl+t 候选词置顶/取消置顶
     - ascii_composer
     - recognizer
     - key_binder
@@ -68,6 +69,7 @@ engine:
     - punct_translator
     - table_translator@frost_aux       #  键墨奇单字辅助码查字
     - script_translator
+    - lua_translator@*pin_word*translator  # Ctrl+t 置顶词补出
     - lua_translator@*date_translator    # 时间、日期、星期
     - table_translator@custom_phrase     # 自定义短语 custom_phrase_double.txt
     - table_translator@shuangpin_jian    # 双拼通用声母简码（1~4键简拼/长词）
@@ -83,6 +85,7 @@ engine:
     - lua_filter@*reduce_emoji_filter               # 将 Emoji 降频到第 6 位（第二页首位）之后显示
     - simplifier@traditionalize                     # 简繁切换
     - lua_filter@*date_translator                   # 固定在第 5 位显示日期/时间/星期（放在 Emoji 之后，防止被挤到第 6 位）
+    - lua_filter@*pin_word*filter                   # Ctrl+t 置顶词排序与角标
     # - lua_filter@*debuger                         # 开发者调试器（取消注释可查看候选词原始编码）
     - uniquifier                                    # 去重
 
@@ -106,6 +109,13 @@ date_translator:
 # Lua 配置: 降低 Emoji 在候选项的位置（6 代表第二页第 1 位，即第 6 位之后开始显示）
 reduce_emoji_filter:
   idx: 6
+
+
+# Lua 配置: Ctrl+t 候选词置顶（按 schema_id 隔离，持久化到 pin_word_records.txt）
+pin_word:
+  word_quality: 999
+  comment_mark: " ᵀᴼᴾ"
+  scan_limit: 150
 
 
 
@@ -205,6 +215,7 @@ translator:
 # 次翻译器，英文
 melt_eng:
   dictionary: melt_eng     # 挂载词库 melt_eng.dict.yaml
+  prism: melt_eng_mspy     # 使用微软双拼独立英文棱镜，杜绝跨方案串码
   enable_sentence: false   # 禁止造句
   enable_user_dict: false  # 禁用用户词典
   initial_quality: 1.1     # 初始权重

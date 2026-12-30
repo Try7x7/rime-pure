@@ -1,0 +1,59 @@
+# melt_eng 通用英文拼写派生规则片段（单向被各方案 __include 引用，避免循环依赖）
+# 包含：通用数字/符号转英文读音派生 + 特殊字符清理与大小写派生
+
+algebra_common:
+  # 1. 通用数字与符号转英文读音派生
+  - derive/1([4-7|9])/$1teen/
+  - derive/11/eleven/
+  - derive/12/twelve/
+  - derive/13/thirteen/
+  - derive/15/fifteen/
+  - derive/18/eighteen/
+  - derive/0/o/ # 如 1000 -> oneOOO
+  - derive/0/O/
+  - derive/0/zero/
+  - derive/1/one/
+  - derive/10/ten/
+  - derive/2/to/
+  - derive/2/two/
+  - derive/3/three/
+  - derive/4/for/
+  - derive/4/four/
+  - derive/5/five/
+  - derive/6/six/
+  - derive/7/seven/
+  - derive/8/eight/
+  - derive/9/nine/
+  - derive/\+/plus/
+  - derive/\./dot/
+  - derive/@/at/
+  - derive/-/hyphen/
+  - derive/#/hash/
+  - derive/#/number/
+  - derive/#/sharp/
+  - derive/♯/sharp/
+  - derive / slash
+  - derive/&/and/
+  - derive/%/percent/
+
+  # 2. 清理特殊字符与大小写派生
+  - derive/[.]//
+  - derive/[+]//
+  - derive/[@]//
+  - derive/[-]//
+  - derive/[_]//
+  - derive/[^a-zA-Z0-9]//
+  - erase/^[^a-zA-Z0-9].+$/
+  - derive/^.+$/\L$0/
+  - derive/^.+$/\U$0/
+  - derive/^./\U$0/
+  - derive/^([a-z]{2})/\U$1/
+  - derive/^([a-z]{3})/\U$1/
+  - derive/^([a-z]{4})/\U$1/
+  - derive/^([a-z]{5})/\U$1/
+  - derive/^([a-z]{6})/\U$1/
+  - derive/^([a-z]{7})/\U$1/
+  - derive/^([a-z]{8})/\U$1/
+  - derive/^([a-z]{9})/\U$1/
+  - derive/^([a-z]{10})/\U$1/
+  - erase/^[a-z]$/

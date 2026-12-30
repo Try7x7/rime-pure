@@ -36,6 +36,7 @@ switches:
 engine:
   processors:
     - lua_processor@*select_character          # 以词定字
+    - lua_processor@*pin_word*processor        # Ctrl+t 候选词置顶/取消置顶
     - ascii_composer
     - recognizer
     - key_binder
@@ -54,6 +55,7 @@ engine:
     - punct_translator
     - table_translator@frost_aux       # ` 键墨奇单字辅助码查字
     - script_translator
+    - lua_translator@*pin_word*translator  # Ctrl+t 置顶词补出
     - lua_translator@*date_translator    # 时间、日期、星期
     - table_translator@custom_phrase    # 自定义短语 custom_phrase.txt
     - table_translator@melt_eng         # 英文输入
@@ -68,6 +70,7 @@ engine:
     - lua_filter@*reduce_emoji_filter               # 将 Emoji 降频到第 6 位（第二页首位）之后显示
     - simplifier@traditionalize                     # 简繁切换
     - lua_filter@*date_translator                   # 固定在第 5 位显示日期/时间/星期（放在 Emoji 之后）
+    - lua_filter@*pin_word*filter                   # Ctrl+t 置顶词排序与角标
     # - lua_filter@*debuger                         # 开发者调试器（取消注释可查看候选词原始编码）
     - uniquifier                                    # 去重
 
@@ -95,6 +98,13 @@ date_translator:
 # Lua 配置: 降低 Emoji 在候选项的位置（6 代表第二页第 1 位，即第 6 位之后开始显示）
 reduce_emoji_filter:
   idx: 6
+
+
+# Lua 配置: Ctrl+t 候选词置顶（按 schema_id 隔离，持久化到 pin_word_records.txt）
+pin_word:
+  word_quality: 999
+  comment_mark: " ᵀᴼᴾ"
+  scan_limit: 150
 
 
 # Lua 配置: 长词优先

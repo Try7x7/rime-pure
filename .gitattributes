@@ -1,0 +1,25 @@
+# 统一跨平台换行符：所有文本文件在仓库与检出时均使用 LF，
+# 避免 Windows (CRLF) 与 macOS / Linux (LF) 混用造成无意义 diff
+# 或使 Lua / 码表读取在类 Unix 平台残留 \r。
+* text=auto eol=lf
+
+# 显式指定 Rime 配置、脚本、词库与文档为 LF
+*.yaml text eol=lf
+*.yml text eol=lf
+*.lua text eol=lf
+*.txt text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+.gitignore text eol=lf
+.gitattributes text eol=lf
+
+# Windows 脚本（如后续新增）
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Rime 语法模型与二进制缓存文件（禁止做换行符转换）
+*.gram binary
+*.bin binary
+*.ldb binary
+*.kct binary

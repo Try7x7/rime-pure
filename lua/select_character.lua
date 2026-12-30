@@ -27,6 +27,9 @@ function select.func(key, env)
         local input = context.input
         local selected_candidate = context:get_selected_candidate()
         selected_candidate = selected_candidate and selected_candidate.text or input
+        if not selected_candidate or selected_candidate == "" or not utf8.len(selected_candidate) then
+            return 2
+        end
 
         local selected_char
         local next_offset = utf8.offset(selected_candidate, 2)

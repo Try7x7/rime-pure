@@ -99,6 +99,7 @@ local function load_aux_table()
     end
 
     for line in file:lines() do
+        line = line:gsub("\r$", "")
         local ch, code = line:match("^([^=]+)=(.+)$")
         if ch and code and code ~= "" then
             local codes = aux_table[ch]
@@ -119,6 +120,9 @@ end
 -- Rime 候选文本是 UTF-8，不能直接用字节下标当作汉字位置。
 local function split_chars(text)
     local chars = {}
+    if not text or text == "" or not utf8.len(text) then
+        return chars
+    end
     for _, codepoint in utf8.codes(text) do
         chars[#chars + 1] = utf8.char(codepoint)
     end

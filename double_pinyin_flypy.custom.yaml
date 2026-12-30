@@ -1,0 +1,9 @@
+# 小鹤双拼用户自定义补丁
+# 用于挂载 boomker/rime-fast-xhup 的小鹤音码飞键规则（flypy_chord_rule.yaml）
+# 说明：
+#   - 必须使用 speller/algebra/+: 追加到小鹤双拼 xlit 转换规则之后，严禁去掉 /+ 导致覆盖原拼写运算。
+#   - 如不需要飞键、只想使用原版小鹤双拼，注释掉下面 speller/algebra/+ 两行（或删除本文件）后重新部署即可。
+
+patch:
+  speller/algebra/+:
+    __include: flypy_chord_rule:/patch
